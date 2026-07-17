@@ -1,0 +1,386 @@
+﻿<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f4a33">
+<title>Artisan DZ</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<style>
+:root{--primary:#1a6b4a;--primary-light:#2d9966;--primary-dark:#0f4a33;--accent:#f0a500;--danger:#e03e3e;--bg:#f5f7f5;--card:#fff;--text:#1a2a22;--text-muted:#6b8070;--border:#d4e3d9;--shadow:0 4px 24px rgba(26,107,74,.1);--radius:18px;}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;word-wrap:break-word;overflow-wrap:break-word;}
+body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+.phone-wrapper{display:flex;justify-content:center;align-items:flex-start;min-height:100vh;padding:20px;background:linear-gradient(135deg,#0f4a33 0%,#1a6b4a 50%,#2d9966 100%);}
+.phone{width:390px;max-width:100vw;min-height:844px;background:var(--bg);border-radius:40px;box-shadow:0 30px 80px rgba(0,0,0,.4),inset 0 0 0 2px rgba(255,255,255,.15);overflow:hidden;position:relative;display:flex;flex-direction:column;}
+.phone-notch{height:44px;background:#0f4a33;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.phone-notch-pill{width:120px;height:14px;background:#000;border-radius:10px;}
+.screen{display:none;flex-direction:column;flex:1;overflow-y:auto;overflow-x:hidden;max-width:100%;}
+.screen.active{display:flex;}
+.status-bar{height:24px;background:var(--primary-dark);display:flex;align-items:center;justify-content:space-between;padding:0 14px;flex-shrink:0;}
+.status-bar span{color:white;font-size:10px;font-weight:700;}
+.top-header{background:linear-gradient(135deg,var(--primary-dark),var(--primary));padding:12px 18px 14px;flex-shrink:0;text-align:center;max-width:100%;position:relative;}
+.header-logo{font-size:28px;margin-bottom:2px;}
+.header-title{color:white;font-size:20px;font-weight:900;}
+.header-subtitle{color:rgba(255,255,255,.7);font-size:11px;}
+.msg-client{background:#f0faf5;border-bottom:1px solid #d1fae5;padding:8px 14px;text-align:center;flex-shrink:0;}
+.msg-client .title{font-size:11px;color:#065f46;font-weight:600;}
+.msg-client .sub{font-size:9px;color:#6b8070;margin-top:2px;}
+.msg-artisan{background:#fffbf0;border-bottom:1px solid #fde68a;padding:8px 14px;text-align:center;flex-shrink:0;}
+.msg-artisan .title{font-size:11px;color:#92400e;font-weight:600;}
+.msg-artisan .sub{font-size:9px;color:#6b8070;margin-top:2px;}
+.trade-bar-wrapper{background:var(--primary-dark);padding:0 0 8px;flex-shrink:0;max-width:100%;}
+.trade-bar-label{color:rgba(255,255,255,.6);font-size:10px;text-align:center;padding:6px 0 2px;text-transform:uppercase;letter-spacing:1px;}
+.trade-bar{display:flex;gap:3px;padding:4px 6px;flex-wrap:wrap;overflow-x:visible;max-width:100%;justify-content:center;}
+.trade-chip{display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.2);border-radius:10px;padding:5px 6px;cursor:pointer;transition:all .2s;flex-shrink:0;min-width:44px;}
+.trade-chip.active,.trade-chip:hover{background:var(--accent);border-color:var(--accent);}
+.trade-chip .icon{font-size:14px;}
+.trade-chip .label{color:white;font-size:7px;font-weight:700;white-space:nowrap;}
+.wilaya-bar{background:white;padding:8px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px;flex-shrink:0;max-width:100%;}
+.wilaya-bar select{flex:1;border:1.5px solid var(--border);border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;background:white;outline:none;max-width:100%;}
+.artisan-list{padding:10px;display:flex;flex-direction:column;gap:10px;flex:1;padding-bottom:80px;max-width:100%;}
+.artisan-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px;display:flex;gap:10px;align-items:center;cursor:pointer;border:1.5px solid transparent;max-width:100%;}
+.artisan-card:active{border-color:var(--primary-light);transform:scale(.98);}
+.artisan-avatar{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,var(--primary-light),var(--primary-dark));display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.artisan-info{flex:1;min-width:0;}
+.artisan-name{font-size:14px;font-weight:700;}
+.artisan-trade{font-size:11px;color:var(--primary);font-weight:600;}
+.artisan-location{font-size:10px;color:var(--text-muted);margin-top:2px;}
+.stars{display:flex;align-items:center;gap:1px;margin-top:2px;}
+.star{color:#ddd;font-size:11px;}
+.star.filled{color:var(--accent);}
+.rating-count{font-size:9px;color:var(--text-muted);margin-left:2px;}
+.last-review{font-size:9px;color:var(--text-muted);margin-top:2px;font-style:italic;}
+.bottom-nav{position:sticky;bottom:0;left:0;right:0;background:white;border-top:1.5px solid var(--border);display:flex;justify-content:space-around;padding:8px 0 12px;z-index:100;width:100%;max-width:390px;margin:0 auto;flex-shrink:0;}
+.nav-btn{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:none;cursor:pointer;padding:4px 12px;border-radius:10px;}
+.nav-btn.active .nav-icon{color:var(--primary);}
+.nav-icon{font-size:20px;color:#aaa;}
+.nav-label{font-size:8px;color:#aaa;font-weight:600;}
+.back-btn{position:absolute;top:10px;left:12px;background:rgba(255,255,255,.2);border:none;color:white;font-size:20px;width:34px;height:34px;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.quit-btn-detail{position:absolute;top:10px;right:12px;background:rgba(255,255,255,.2);border:none;color:white;font-size:11px;padding:4px 10px;border-radius:8px;cursor:pointer;font-family:'Cairo',sans-serif;}
+.quit-btn-detail:hover{background:rgba(255,255,255,.4);}
+.detail-header{background:linear-gradient(135deg,var(--primary-dark),var(--primary));padding:40px 20px 20px;text-align:center;position:relative;max-width:100%;}
+.detail-avatar{width:70px;height:70px;border-radius:20px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 8px;border:3px solid rgba(255,255,255,.3);}
+.detail-name{color:white;font-size:18px;font-weight:900;}
+.detail-trade{color:var(--accent-light);font-size:13px;font-weight:600;margin-top:2px;}
+.detail-body{padding:12px;display:flex;flex-direction:column;gap:10px;flex:1;max-width:100%;}
+.info-card{background:white;border-radius:14px;padding:12px;box-shadow:var(--shadow);max-width:100%;}
+.info-card-title{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px;}
+.info-row{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--bg);font-size:12px;}
+.info-row:last-child{border-bottom:none;}
+.big-call-btn{background:linear-gradient(135deg,var(--primary-light),var(--primary));color:white;border:none;border-radius:14px;padding:14px;font-size:15px;font-family:'Cairo',sans-serif;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;max-width:100%;}
+.star-btn{font-size:24px;background:none;border:none;cursor:pointer;color:#ddd;}
+.star-btn.selected{color:var(--accent);}
+.submit-rating-btn{width:100%;background:var(--accent);color:white;border:none;border-radius:12px;padding:12px;font-size:14px;font-family:'Cairo',sans-serif;font-weight:700;cursor:pointer;}
+.form-header{background:linear-gradient(135deg,var(--primary-dark),var(--primary));padding:40px 20px 20px;text-align:center;position:relative;max-width:100%;}
+.form-header h2{color:white;font-size:18px;font-weight:900;}
+.form-body{padding:12px;display:flex;flex-direction:column;gap:10px;padding-bottom:100px;max-width:100%;}
+.form-group{display:flex;flex-direction:column;gap:4px;max-width:100%;}
+.form-group label{font-size:11px;font-weight:700;color:var(--text-muted);}
+.form-input{border:1.5px solid var(--border);border-radius:10px;padding:10px;font-family:'Cairo',sans-serif;font-size:13px;color:var(--text);background:white;outline:none;width:100%;max-width:100%;}
+.form-input:focus{border-color:var(--primary);}
+select.form-input{width:100%;max-width:100%;}
+.next-btn{width:100%;padding:12px;border-radius:12px;border:none;font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;cursor:pointer;background:var(--primary);color:white;max-width:100%;}
+.prev-btn{width:100%;padding:12px;border-radius:12px;border:1.5px solid var(--border);font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;cursor:pointer;background:var(--bg);color:var(--text-muted);margin-top:6px;max-width:100%;}
+.step-indicator{display:flex;justify-content:center;gap:6px;padding:10px;}
+.step-dot{width:8px;height:8px;border-radius:50%;background:var(--border);}
+.step-dot.active{background:var(--primary);transform:scale(1.3);}
+.step-dot.done{background:var(--primary-light);}
+.step-panel{display:none;flex-direction:column;gap:10px;max-width:100%;}
+.step-panel.active{display:flex;}
+.charte-box{background:#f9fbf9;border:1.5px solid var(--border);border-radius:10px;padding:10px;font-size:9px;color:var(--text-muted);line-height:1.6;max-height:180px;overflow-y:auto;word-wrap:break-word;max-width:100%;}
+.checkbox-row{display:flex;align-items:flex-start;gap:8px;padding:8px;background:white;border:1.5px solid var(--border);border-radius:10px;font-size:11px;max-width:100%;}
+.checkbox-row input{margin-top:2px;accent-color:var(--primary);flex-shrink:0;}
+.checkbox-row span{flex:1;min-width:0;}
+.payment-info-box{background:linear-gradient(135deg,#fff8e6,#fff3d0);border:1.5px solid var(--accent);border-radius:12px;padding:12px;font-size:12px;max-width:100%;}
+.payment-info-box .amount{font-size:18px;font-weight:900;color:var(--accent);text-align:center;margin:4px 0;}
+.upload-input-file{width:100%;padding:10px;border:2px dashed #f0a500;border-radius:10px;background:#fffbf0;font-family:'Cairo',sans-serif;font-size:12px;cursor:pointer;max-width:100%;}
+.success-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 20px;text-align:center;flex:1;gap:12px;}
+.success-icon{font-size:60px;}
+.success-title{font-size:20px;font-weight:900;color:var(--primary);}
+.login-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;gap:16px;flex:1;background:linear-gradient(160deg,var(--primary-dark),#0a2e1f);}
+.login-logo{font-size:50px;}
+.login-title{color:white;font-size:24px;font-weight:900;}
+.login-input{width:100%;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.2);border-radius:12px;padding:12px;font-family:'Cairo',sans-serif;font-size:14px;color:white;outline:none;max-width:100%;}
+.login-btn{width:100%;background:var(--accent);color:white;border:none;border-radius:12px;padding:12px;font-family:'Cairo',sans-serif;font-size:15px;font-weight:700;cursor:pointer;max-width:100%;}
+.artisan-login-header{background:linear-gradient(135deg,#1a2a22,#1a6b4a);padding:40px 20px 24px;text-align:center;position:relative;max-width:100%;}
+.artisan-space-header{background:linear-gradient(135deg,#1a2a22,#1a6b4a);padding:40px 20px 16px;position:relative;max-width:100%;}
+.artisan-space-name{color:white;font-size:18px;font-weight:900;}
+.artisan-space-trade{color:var(--accent-light);font-size:12px;}
+.artisan-space-body{padding:12px;display:flex;flex-direction:column;gap:10px;flex:1;max-width:100%;}
+.as-status-card{border-radius:14px;padding:14px;display:flex;align-items:center;gap:10px;max-width:100%;}
+.as-status-card.active{background:linear-gradient(135deg,#d1fae5,#a7f3d0);}
+.as-status-card.pending{background:linear-gradient(135deg,#fef3c7,#fde68a);}
+.as-status-card.expired{background:linear-gradient(135deg,#fde8e8,#fca5a5);}
+.as-status-icon{font-size:28px;flex-shrink:0;}
+.as-status-title{font-size:14px;font-weight:900;}
+.as-status-sub{font-size:11px;}
+.notif-item-artisan{background:white;border-radius:12px;padding:12px;box-shadow:var(--shadow);display:flex;gap:8px;align-items:flex-start;border-right:3px solid var(--primary-light);margin-bottom:6px;max-width:100%;}
+.notif-item-artisan.unread{border-right-color:var(--accent);background:#fffbf0;}
+.notif-item-artisan.admin-msg{border-right-color:#7c3aed;background:#faf5ff;}
+.notif-item-artisan.expiry-warn{border-right-color:var(--danger);background:#fff5f5;}
+.notif-item-artisan .ni-icon{font-size:18px;flex-shrink:0;}
+.notif-item-artisan .ni-text{font-size:12px;color:var(--text);line-height:1.5;font-weight:600;}
+.notif-item-artisan .ni-time{font-size:10px;color:var(--text-muted);}
+.notif-unread-dot{width:6px;height:6px;background:var(--accent);border-radius:50%;flex-shrink:0;margin-top:5px;}
+.as-info-card{background:white;border-radius:14px;padding:12px;box-shadow:var(--shadow);max-width:100%;}
+.as-info-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--bg);font-size:12px;}
+.as-tab-bar{display:flex;background:var(--bg);border-radius:10px;padding:3px;gap:3px;max-width:100%;}
+.as-tab{flex:1;padding:8px;border:none;border-radius:8px;background:transparent;font-family:'Cairo',sans-serif;font-size:11px;font-weight:700;color:var(--text-muted);cursor:pointer;}
+.as-tab.active{background:white;color:var(--primary);}
+.as-logout-btn{width:100%;background:var(--bg);color:var(--text-muted);border:1.5px solid var(--border);border-radius:12px;padding:10px;font-family:'Cairo',sans-serif;font-size:13px;cursor:pointer;margin-top:10px;max-width:100%;}
+.as-reviews-section{margin-top:10px;}
+.as-reviews-title{font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:8px;}
+.review-item-artisan{padding:8px 0;border-bottom:1px solid var(--bg);}
+.review-item-artisan:last-child{border-bottom:none;}
+.review-stars-sm{display:flex;gap:2px;}
+.review-comment-sm{font-size:12px;color:var(--text);margin-top:3px;}
+.review-author-sm{font-size:10px;color:var(--text-muted);margin-top:2px;}
+.client-modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9990;align-items:flex-end;justify-content:center;}
+.client-modal-overlay.open{display:flex;}
+.client-modal-box{background:white;border-radius:20px 20px 0 0;padding:16px;width:100%;max-width:390px;}
+.client-modal-title{font-size:15px;font-weight:900;text-align:center;margin-bottom:10px;}
+.client-charte-box{background:#f9fbf9;border:1.5px solid var(--border);border-radius:10px;padding:10px;font-size:10px;color:var(--text-muted);line-height:1.7;max-height:200px;overflow-y:auto;margin-bottom:10px;word-wrap:break-word;}
+.client-charte-confirm{display:flex;align-items:flex-start;gap:8px;background:#f0faf5;border:1.5px solid var(--border);border-radius:10px;padding:8px;margin-bottom:10px;font-size:11px;}
+.client-charte-confirm input{accent-color:var(--primary);margin-top:2px;flex-shrink:0;}
+.client-charte-confirm span{flex:1;min-width:0;}
+.client-confirm-btn{width:100%;background:var(--primary);color:white;border:none;border-radius:12px;padding:12px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;cursor:pointer;}
+.client-cancel-btn{width:100%;background:none;border:none;color:var(--text-muted);font-family:'Cairo',sans-serif;font-size:12px;padding:8px;cursor:pointer;}
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:var(--primary-dark);color:white;padding:10px 18px;border-radius:20px;font-size:12px;font-weight:600;z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;}
+.toast.show{opacity:1;}
+.empty-state{text-align:center;padding:30px;color:var(--text-muted);}
+.popup-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10000;align-items:center;justify-content:center;}
+.popup-overlay.open{display:flex;}
+.popup-box{background:white;border-radius:18px;padding:24px 20px;width:300px;max-width:90vw;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);animation:popIn .3s ease;}
+@keyframes popIn{from{transform:scale(.8);opacity:0;}to{transform:scale(1);opacity:1;}}
+.popup-icon{font-size:50px;margin-bottom:10px;}
+.popup-title{font-size:16px;font-weight:900;margin-bottom:6px;}
+.popup-text{font-size:13px;color:var(--text-muted);line-height:1.6;margin-bottom:16px;}
+.popup-btn{width:100%;padding:12px;border:none;border-radius:12px;font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;cursor:pointer;}
+.popup-btn.ok{background:var(--primary);color:white;}
+.popup-btn.warn{background:var(--accent);color:white;}
+.popup-btn.error{background:var(--danger);color:white;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.screen.active{animation:fadeIn .25s ease;}
+</style>
+</head>
+<body>
+<div class="phone-wrapper"><div class="phone"><div class="phone-notch"><div class="phone-notch-pill"></div></div>
+
+<!-- HOME SCREEN -->
+<div class="screen active" id="screen-home">
+<div class="status-bar"><span>📶</span><span>🔋</span></div>
+<div class="top-header"><div class="header-logo">🔨</div><div class="header-title">Artisan DZ</div><div class="header-subtitle">Choisissez votre artisan</div></div>
+<div class="msg-client"><div class="title">👋 Bienvenue ! Choisissez un métier et une wilaya pour trouver votre artisan</div><div class="sub">Cliquez sur un artisan pour voir ses coordonnées et le contacter</div></div>
+<div class="msg-artisan"><div class="title">🔧 Vous êtes artisan ? <span style="color:#1a6b4a;">Inscrivez-vous</span> pour apparaître dans l'annuaire</div><div class="sub">Ou connectez-vous pour consulter votre compte et vos avis</div></div>
+<div class="trade-bar-wrapper">
+  <div class="trade-bar-label">Choisissez un métier</div>
+  <div class="trade-bar" id="trade-bar" style="flex-wrap:wrap;overflow-x:visible;justify-content:center;">
+    <div class="trade-chip active" data-trade="all" onclick="filterTrade(this,'all')"><span class="icon">🏠</span><span class="label">Tous</span></div>
+    <div class="trade-chip" data-trade="electricien" onclick="filterTrade(this,'electricien')"><span class="icon">⚡</span><span class="label">Électricien</span></div>
+    <div class="trade-chip" data-trade="plombier" onclick="filterTrade(this,'plombier')"><span class="icon">🔧</span><span class="label">Plombier</span></div>
+    <div class="trade-chip" data-trade="macon" onclick="filterTrade(this,'macon')"><span class="icon">🧱</span><span class="label">Maçon</span></div>
+    <div class="trade-chip" data-trade="peintre" onclick="filterTrade(this,'peintre')"><span class="icon">🎨</span><span class="label">Peintre</span></div>
+    <div class="trade-chip" data-trade="carreleur" onclick="filterTrade(this,'carreleur')"><span class="icon">🔲</span><span class="label">Carreleur</span></div>
+    <div class="trade-chip" data-trade="menuisier" onclick="filterTrade(this,'menuisier')"><span class="icon">🔨</span><span class="label">Menuisier</span></div>
+    <div class="trade-chip" data-trade="climatisation" onclick="filterTrade(this,'climatisation')"><span class="icon">❄️</span><span class="label">Clim</span></div>
+    <div class="trade-chip" data-trade="mecanicien" onclick="filterTrade(this,'mecanicien')"><span class="icon">🔧🚗</span><span class="label">Mécano</span></div>
+    <div class="trade-chip" data-trade="electricien_auto" onclick="filterTrade(this,'electricien_auto')"><span class="icon">🚗⚡</span><span class="label">Auto</span></div>
+    <div class="trade-chip" data-trade="couturier" onclick="filterTrade(this,'couturier')"><span class="icon">🪡</span><span class="label">Couturier</span></div>
+    <div class="trade-chip" data-trade="cuisinier" onclick="filterTrade(this,'cuisinier')"><span class="icon">🍳</span><span class="label">Cuisinier</span></div>
+    <div class="trade-chip" data-trade="patissier" onclick="filterTrade(this,'patissier')"><span class="icon">🎂</span><span class="label">Pâtissier</span></div>
+    <div class="trade-chip" data-trade="manoeuvrier" onclick="filterTrade(this,'manoeuvrier')"><span class="icon">🔨</span><span class="label">Manœuvre</span></div>
+    <div class="trade-chip" data-trade="chef_gateaux" onclick="filterTrade(this,'chef_gateaux')"><span class="icon">👨‍🍳</span><span class="label">Gâteaux</span></div>
+    <div class="trade-chip" data-trade="taulier" onclick="filterTrade(this,'taulier')"><span class="icon">🚗🎨</span><span class="label">Tôlier</span></div>
+    <div class="trade-chip" data-trade="hygiene" onclick="filterTrade(this,'hygiene')"><span class="icon">🧹</span><span class="label">Hygiène</span></div>
+    <div class="trade-chip" data-trade="repTV" onclick="filterTrade(this,'repTV')"><span class="icon">📺</span><span class="label">Rép. TV</span></div>
+    <div class="trade-chip" data-trade="rep_electro" onclick="filterTrade(this,'rep_electro')"><span class="icon">🔌</span><span class="label">Électro</span></div>
+    <div class="trade-chip" data-trade="jardinier" onclick="filterTrade(this,'jardinier')"><span class="icon">🌿</span><span class="label">Jardin</span></div>
+    <div class="trade-chip" data-trade="ascenseur" onclick="filterTrade(this,'ascenseur')"><span class="icon">🛗</span><span class="label">Ascenseur</span></div>
+    <div class="trade-chip" data-trade="coiffeur" onclick="filterTrade(this,'coiffeur')"><span class="icon">💇</span><span class="label">Coiffeur</span></div>
+    <div class="trade-chip" data-trade="pepiniere" onclick="filterTrade(this,'pepiniere')"><span class="icon">🌱</span><span class="label">Pépinière</span></div>
+    <div class="trade-chip" data-trade="transport" onclick="filterTrade(this,'transport')"><span class="icon">🚛</span><span class="label">Transport</span></div>
+  </div>
+</div>
+<div class="wilaya-bar"><label>📍</label>
+<select id="wilaya-select" onchange="filterWilaya()"><option value="all">Toutes les wilayas</option>
+<option>Adrar</option><option>Chlef</option><option>Laghouat</option><option>Oum El Bouaghi</option><option>Batna</option><option>Béjaïa</option><option>Biskra</option><option>Béchar</option><option>Blida</option><option>Bouira</option><option>Tamanrasset</option><option>Tébessa</option><option>Tlemcen</option><option>Tiaret</option><option>Tizi Ouzou</option><option>Alger</option><option>Djelfa</option><option>Jijel</option><option>Sétif</option><option>Saïda</option><option>Skikda</option><option>Sidi Bel Abbès</option><option>Annaba</option><option>Guelma</option><option>Constantine</option><option>Médéa</option><option>Mostaganem</option><option>M'Sila</option><option>Mascara</option><option>Ouargla</option><option>Oran</option><option>El Bayadh</option><option>Illizi</option><option>Bordj Bou Arreridj</option><option>Boumerdès</option><option>El Tarf</option><option>Tindouf</option><option>Tissemsilt</option><option>El Oued</option><option>Khenchela</option><option>Souk Ahras</option><option>Tipaza</option><option>Mila</option><option>Aïn Defla</option><option>Naâma</option><option>Aïn Témouchent</option><option>Ghardaïa</option><option>Relizane</option><option>Timimoun</option><option>Bordj Badji Mokhtar</option><option>Ouled Djellal</option><option>Béni Abbès</option><option>In Salah</option><option>In Guezzam</option><option>Touggourt</option><option>Djanet</option><option>El M'Ghair</option><option>El Meniaa</option>
+</select></div>
+<div class="artisan-list" id="artisan-list"></div>
+<nav class="bottom-nav">
+<button class="nav-btn active" onclick="goHome()"><span class="nav-icon">🏠</span><span class="nav-label">Accueil</span></button>
+<button class="nav-btn" onclick="showScreen('screen-register')"><span class="nav-icon">📝</span><span class="nav-label">Inscription Artisan</span></button>
+<button class="nav-btn" onclick="showScreen('screen-artisan-login')"><span class="nav-icon">🔧</span><span class="nav-label">Compte Artisan <span id="nav-notif-badge" style="background:var(--danger);color:white;font-size:8px;border-radius:10px;padding:1px 4px;display:none;">!</span></span></button></nav></div>
+
+<!-- DETAIL SCREEN -->
+<div class="screen" id="screen-detail">
+<div class="detail-header">
+  <button class="back-btn" onclick="goHome()">‹</button>
+  <button class="quit-btn-detail" onclick="goHome()">✕ Quitter</button>
+  <div class="detail-avatar" id="detail-avatar"></div><div class="detail-name" id="detail-name"></div><div class="detail-trade" id="detail-trade"></div>
+</div>
+<div class="detail-body" id="detail-body"></div></div>
+
+<!-- REGISTER SCREEN -->
+<div class="screen" id="screen-register"><div class="form-header"><button class="back-btn" onclick="goHome()">‹</button><h2>Inscription Artisan</h2></div><div class="form-body"><div class="step-indicator"><div class="step-dot active" id="dot-1"></div><div class="step-dot" id="dot-2"></div><div class="step-dot" id="dot-3"></div></div>
+<div class="step-panel active" id="step-1">
+<div class="form-group"><label>Nom complet</label><input class="form-input" id="reg-name" type="text" placeholder="Ahmed Ben Ali" autocomplete="off"></div>
+<div class="form-group"><label>Téléphone</label><input class="form-input" id="reg-phone" type="tel" placeholder="0555 XX XX XX" autocomplete="off"></div>
+<div class="form-group"><label>Mot de passe</label><input class="form-input" id="reg-pass" type="password" placeholder="Choisissez un mot de passe" autocomplete="new-password"></div>
+<div class="form-group"><label>Métier</label><select class="form-input" id="reg-trade"><option value="">-- Choisir --</option>
+<option value="electricien">⚡ Électricien</option><option value="plombier">🔧 Plombier</option><option value="macon">🧱 Maçon</option><option value="peintre">🎨 Peintre</option><option value="carreleur">🔲 Carreleur</option><option value="menuisier">🔨 Menuisier</option><option value="climatisation">❄️ Climatisation</option>
+<option value="mecanicien">🔧🚗 Mécanicien</option><option value="electricien_auto">🚗⚡ Électricien auto</option><option value="couturier">🪡 Couturier</option><option value="cuisinier">🍳 Cuisinier</option><option value="patissier">🎂 Pâtissier</option><option value="manoeuvrier">🔨 Manœuvre</option><option value="chef_gateaux">👨‍🍳 Chef gâteaux trad.</option><option value="taulier">🚗🎨 Tôlier</option>
+<option value="hygiene">🧹 Hygiène</option><option value="repTV">📺 Rép. TV</option><option value="rep_electro">🔌 Rép. Électroménager</option><option value="jardinier">🌿 Jardinier</option><option value="ascenseur">🛗 Ascenseur</option><option value="coiffeur">💇 Coiffeur(se)</option><option value="pepiniere">🌱 Pépinière</option><option value="transport">🚛 Transport</option>
+</select></div>
+<div class="form-group"><label>Wilaya</label><select class="form-input" id="reg-wilaya"><option value="">-- Choisir --</option>
+<option>Adrar</option><option>Chlef</option><option>Laghouat</option><option>Oum El Bouaghi</option><option>Batna</option><option>Béjaïa</option><option>Biskra</option><option>Béchar</option><option>Blida</option><option>Bouira</option><option>Tamanrasset</option><option>Tébessa</option><option>Tlemcen</option><option>Tiaret</option><option>Tizi Ouzou</option><option>Alger</option><option>Djelfa</option><option>Jijel</option><option>Sétif</option><option>Saïda</option><option>Skikda</option><option>Sidi Bel Abbès</option><option>Annaba</option><option>Guelma</option><option>Constantine</option><option>Médéa</option><option>Mostaganem</option><option>M'Sila</option><option>Mascara</option><option>Ouargla</option><option>Oran</option><option>El Bayadh</option><option>Illizi</option><option>Bordj Bou Arreridj</option><option>Boumerdès</option><option>El Tarf</option><option>Tindouf</option><option>Tissemsilt</option><option>El Oued</option><option>Khenchela</option><option>Souk Ahras</option><option>Tipaza</option><option>Mila</option><option>Aïn Defla</option><option>Naâma</option><option>Aïn Témouchent</option><option>Ghardaïa</option><option>Relizane</option><option>Timimoun</option><option>Bordj Badji Mokhtar</option><option>Ouled Djellal</option><option>Béni Abbès</option><option>In Salah</option><option>In Guezzam</option><option>Touggourt</option><option>Djanet</option><option>El M'Ghair</option><option>El Meniaa</option>
+</select></div>
+<div class="form-group"><label>Ville</label><input class="form-input" id="reg-city" type="text" placeholder="Bab El Oued"></div>
+<div class="form-group"><label>Années d'expérience</label><select class="form-input" id="reg-exp"><option value="1">Moins d'un an</option><option value="2">1-3 ans</option><option value="5">3-5 ans</option><option value="10">+5 ans</option><option value="15">+10 ans</option></select></div>
+<button class="next-btn" onclick="stepNext(1)">Suivant →</button></div>
+<div class="step-panel" id="step-2"><div class="form-group"><label>Description</label><textarea class="form-input" id="reg-desc" rows="2" placeholder="Ajoutez une description..."></textarea></div>
+<div class="charte-box">Je soussigné, artisan inscrit, déclare et m'engage par la présente :<br><br>1. <strong>Je suis seul responsable</strong> de la qualité du travail effectué et de tout dommage qui en découlerait envers le client ou les tiers.<br><br>2. <strong>La plateforme Artisan DZ est un simple répertoire</strong> et n'est partie prenante d'aucun contrat de travail ou accord financier entre moi-même et le client.<br><br>3. <strong>Je ne fournirai aucune information fausse</strong> ou trompeuse concernant mon identité, mes compétences ou mon expérience professionnelle.<br><br>4. <strong>J'assume l'entière responsabilité légale et civile</strong> envers les clients pour toute négligence ou erreur dans l'exécution du travail convenu.<br><br>5. <strong>Je ne peux prétendre au remboursement des frais d'abonnement</strong> (1000 DA) en cas de refus de mon inscription ou d'annulation de mon abonnement pour quelque raison que ce soit.<br><br>6. <strong>Je m'engage à fournir un service de qualité</strong> et à respecter les rendez-vous convenus avec les clients.<br><br>7. <strong>J'accepte les conditions d'utilisation et la politique de confidentialité</strong> de la plateforme et j'autorise le traitement de mes données.<br><br>8. <strong>La plateforme n'est pas responsable</strong> de tout litige ou conflit entre moi-même et le client.</div>
+<div class="checkbox-row"><input type="checkbox" id="charte-check"><span>J'accepte la charte de responsabilité</span></div>
+<button class="next-btn" onclick="stepNext(2)">Suivant →</button><button class="prev-btn" onclick="stepPrev(2)">← Précédent</button></div>
+<div class="step-panel" id="step-3"><div class="payment-info-box"><div style="font-weight:700;">💳 Paiement – BaridiMob</div><div class="amount">1000 DA / an</div><p>Payez via <strong>BaridiMob</strong> :<br>📱 <strong>007 99999 000028197621</strong><br>Puis joignez le reçu.</p></div><label style="font-size:12px;font-weight:700;">📎 Photo du reçu (obligatoire)</label><input type="file" id="payment-img-input" accept="image/*" onchange="handlePaymentImage(event)" class="upload-input-file"><img id="payment-preview" src="" style="display:none;width:100%;border-radius:10px;max-height:150px;object-fit:cover;margin-top:6px;"><div id="upload-badge" style="display:none;background:#e8f8f0;padding:8px;border-radius:8px;font-size:12px;color:var(--primary);font-weight:700;text-align:center;">✅ Reçu téléchargé</div><div class="checkbox-row"><input type="checkbox" id="payment-check"><span>Je confirme l'exactitude du reçu</span></div><button class="next-btn" onclick="submitRegistration()" style="background:var(--accent);">✅ Envoyer la demande</button><button class="prev-btn" onclick="stepPrev(3)">← Précédent</button></div></div></div>
+
+<!-- SUCCESS -->
+<div class="screen" id="screen-success"><div class="success-state"><div class="success-icon">🎉</div><div class="success-title">Demande envoyée !</div><p id="success-name" style="font-size:14px;"></p><p style="font-size:13px;color:var(--text-muted);">N° de demande : <strong id="success-ref"></strong></p><button class="next-btn" onclick="goHome()">Retour à l'accueil</button></div></div>
+
+<!-- ARTISAN LOGIN -->
+<div class="screen" id="screen-artisan-login"><div class="artisan-login-header"><button class="back-btn" onclick="goHome()">‹</button><div style="font-size:32px;">🔧</div><h2 style="color:white;">Espace Artisan</h2></div><div style="padding:14px;display:flex;flex-direction:column;gap:10px;"><div class="form-group"><label>Téléphone</label><input class="form-input" id="al-phone" type="tel" dir="ltr" autocomplete="off"></div><div class="form-group"><label>Mot de passe</label><input class="form-input" id="al-pass" type="password" autocomplete="new-password"></div><div id="al-error" style="display:none;background:#fde8e8;color:var(--danger);padding:10px;border-radius:8px;font-size:12px;text-align:center;">❌ Erreur</div><button class="next-btn" onclick="artisanLogin()">🔓 Connexion</button></div></div>
+
+<!-- ARTISAN SPACE -->
+<div class="screen" id="screen-artisan-space"><div class="artisan-space-header"><button class="back-btn" onclick="goHome()">‹</button><div class="artisan-space-name" id="as-name"></div><div class="artisan-space-trade" id="as-trade"></div></div><div class="artisan-space-body"><div class="as-tab-bar"><button class="as-tab active" onclick="switchAsTab('notifs',this)">🔔 Notifications</button><button class="as-tab" onclick="switchAsTab('profile',this)">👤 Mon profil</button></div><div id="as-tab-notifs"><div id="as-notifs-list"></div></div><div id="as-tab-profile" style="display:none;"><div class="as-info-card"><div id="as-profile-content"></div></div>
+<div class="as-reviews-section"><div class="as-reviews-title">⭐ Avis des clients</div><div id="as-reviews-list"></div></div>
+<div style="margin-top:10px;"><label style="font-size:12px;font-weight:700;">🔐 Changer mot de passe</label><input class="form-input" id="as-new-pass" type="password" placeholder="Nouveau" style="margin:6px 0;"><input class="form-input" id="as-confirm-pass" type="password" placeholder="Confirmer" style="margin-bottom:6px;"><button class="next-btn" onclick="changePassword()">💾 Enregistrer</button></div></div>
+<button class="as-logout-btn" onclick="artisanLogout()">🚪 Déconnexion</button></div></div>
+
+<!-- CLIENT CHARTER MODAL -->
+<div class="client-modal-overlay" id="client-charte-modal">
+<div class="client-modal-box"><div class="client-modal-title">📜 Charte de responsabilité</div><div style="font-size:11px;color:var(--text-muted);text-align:center;margin-bottom:10px;">Vous devez accepter la charte pour voir les coordonnées de l'artisan</div>
+<div class="client-charte-box">Avant de contacter l'artisan, veuillez lire et accepter ce qui suit :<br><br>1. <strong>La plateforme n'est pas responsable</strong> de la qualité du travail effectué par l'artisan.<br><br>2. La communication se fait <strong>en dehors de l'application</strong>.<br><br>3. Le client est responsable de <strong>vérifier l'identité de l'artisan</strong>.<br><br>4. <strong>La plateforme n'est pas légalement responsable</strong> des dommages ou pertes.<br><br>5. Les évaluations sont des opinions personnelles.<br><br>6. La plateforme se réserve le droit de <strong>supprimer tout avis</strong> inapproprié.<br><br>7. En cas de litige, adressez-vous aux autorités compétentes.<br><br>8. Vous acceptez <strong>la collecte et le traitement de vos données</strong>.</div>
+<div class="client-charte-confirm"><input type="checkbox" id="client-charte-check"><span>J'accepte les conditions</span></div>
+<button class="client-confirm-btn" onclick="confirmClientCharte()">✅ J'accepte</button>
+<button class="client-cancel-btn" onclick="closeClientCharte()">Annuler</button></div></div>
+
+<div class="popup-overlay" id="popup-overlay"><div class="popup-box"><div class="popup-icon" id="popup-icon"></div><div class="popup-title" id="popup-title"></div><div class="popup-text" id="popup-text"></div><button class="popup-btn ok" id="popup-btn" onclick="closePopup()">OK</button></div></div>
+<div class="toast" id="toast"></div>
+</div></div>
+
+<script>
+// ✅ COMPTEUR D'INSTALLATIONS
+(function(){
+  var installs = parseInt(localStorage.getItem('app_installs')||'0');
+  installs++;
+  localStorage.setItem('app_installs', installs);
+})();
+
+var db=null,firebaseMode=false;
+(function(){try{firebase.initializeApp({apiKey:"AIzaSyBc6P_DcRS8wEg19BjLaVYKXJ4pWtydKvA",authDomain:"artisan-dz-ad90f.firebaseapp.com",projectId:"artisan-dz-ad90f",storageBucket:"artisan-dz-ad90f.firebasestorage.app",messagingSenderId:"784207442789",appId:"1:784207442789:web:237237e380367e0dace78c"});db=firebase.firestore();firebaseMode=true;
+  var installs = parseInt(localStorage.getItem('app_installs')||'0');
+  db.collection('stats').doc('global').set({installs: installs, lastVisit: new Date().toISOString()}, {merge: true}).catch(function(e){});
+}catch(e){firebaseMode=false;}if(firebaseMode)loadFromFB();else renderArtisans();})();
+
+var tradeLabels={
+  electricien:'⚡ Électricien',plombier:'🔧 Plombier',macon:'🧱 Maçon',peintre:'🎨 Peintre',carreleur:'🔲 Carreleur',menuisier:'🔨 Menuisier',climatisation:'❄️ Climatisation',
+  mecanicien:'🔧🚗 Mécanicien',electricien_auto:'🚗⚡ Électricien auto',couturier:'🪡 Couturier',cuisinier:'🍳 Cuisinier',patissier:'🎂 Pâtissier',manoeuvrier:'🔨 Manœuvre',chef_gateaux:'👨‍🍳 Chef gâteaux trad.',taulier:'🚗🎨 Tôlier',
+  hygiene:'🧹 Hygiène',repTV:'📺 Rép. TV',rep_electro:'🔌 Rép. Électroménager',jardinier:'🌿 Jardinier',ascenseur:'🛗 Ascenseur',coiffeur:'💇 Coiffeur(se)',pepiniere:'🌱 Pépinière',transport:'🚛 Transport'
+};
+var tradeEmojis={
+  electricien:'⚡',plombier:'🔧',macon:'🧱',peintre:'🎨',carreleur:'🔲',menuisier:'🔨',climatisation:'❄️',
+  mecanicien:'🔧🚗',electricien_auto:'🚗⚡',couturier:'🪡',cuisinier:'🍳',patissier:'🎂',manoeuvrier:'🔨',chef_gateaux:'👨‍🍳',taulier:'🚗🎨',
+  hygiene:'🧹',repTV:'📺',rep_electro:'🔌',jardinier:'🌿',ascenseur:'🛗',coiffeur:'💇',pepiniere:'🌱',transport:'🚛'
+};
+var artisans=[{id:'demo-1',name:'Mohamed Karim',trade:'electricien',phone:'0555123456',wilaya:'Alger',city:'Bab El Oued',exp:10,desc:'Électricien certifié',rating:4.5,reviews:[{stars:5,comment:'Excellent travail',author:'Client',date:'2025-01-15'},{stars:4,comment:'Très professionnel',author:'Client 2',date:'2025-02-20'}],status:'active',expiry:'2026-11-15',password:'1234',notifications:[],views:0,loginCount:0}];
+var pendingArtisans=[],currentTrade='all',currentWilaya='all',currentSearch='',currentArtisan=null,selectedRating=0,currentStep=1,paymentImageData=null,pendingCall={phone:'',name:'',goDetail:false},loggedArtisan=null;
+
+function cleanLocalStorageByPhone(phone){try{var active=JSON.parse(localStorage.getItem('artisan_active')||'[]');active=active.filter(function(x){return x.phone.replace(/\s/g,'')!==phone.replace(/\s/g,'');});localStorage.setItem('artisan_active',JSON.stringify(active));var pending=JSON.parse(localStorage.getItem('artisan_pending')||'[]');pending=pending.filter(function(x){return x.phone.replace(/\s/g,'')!==phone.replace(/\s/g,'');});localStorage.setItem('artisan_pending',JSON.stringify(pending));}catch(e){}}
+function showPopup(icon,title,text,type,callback){document.getElementById('popup-icon').textContent=icon;document.getElementById('popup-title').textContent=title;document.getElementById('popup-text').textContent=text;var btn=document.getElementById('popup-btn');btn.className='popup-btn '+(type||'ok');document.getElementById('popup-overlay').classList.add('open');btn.onclick=function(){closePopup();if(callback)callback();};}
+function closePopup(){document.getElementById('popup-overlay').classList.remove('open');}
+function clearStep1(){document.getElementById('reg-name').value='';document.getElementById('reg-phone').value='';document.getElementById('reg-pass').value='';document.getElementById('reg-trade').value='';document.getElementById('reg-wilaya').value='';document.getElementById('reg-city').value='';document.getElementById('reg-exp').value='1';}
+function goToStep2(){document.getElementById('step-1').classList.remove('active');document.getElementById('step-2').classList.add('active');document.getElementById('dot-1').classList.remove('active');document.getElementById('dot-1').classList.add('done');document.getElementById('dot-2').classList.add('active');currentStep=2;}
+function checkArtisanNotifications(a){if(!a||!a.expiry||a.status!=='active')return;var today=new Date();var daysLeft=Math.ceil((new Date(a.expiry)-today)/86400000);if(!a.notifications)a.notifications=[];a.notifications=a.notifications.filter(function(n){return n.type!=='expiry-30'&&n.type!=='expiry-7'&&n.type!=='expiry-1';});if(daysLeft<=1&&daysLeft>0){a.notifications.unshift({id:Date.now(),type:'expiry-1',text:'🚨 Votre abonnement expire demain !',time:'Système',icon:'🚨',unread:true});}else if(daysLeft<=7&&daysLeft>1){a.notifications.unshift({id:Date.now(),type:'expiry-7',text:'⚠️ Votre abonnement expire dans '+daysLeft+' jours',time:'Système',icon:'⚠️',unread:true});}else if(daysLeft<=30&&daysLeft>7){a.notifications.unshift({id:Date.now(),type:'expiry-30',text:'📅 Votre abonnement expire dans '+daysLeft+' jours',time:'Système',icon:'📅',unread:true});}if(daysLeft<=0){a.status='expired';a.notifications.unshift({id:Date.now(),type:'expired',text:'❌ Votre abonnement a expiré !',time:'Système',icon:'❌',unread:true});}}
+
+// ✅ TOP 5 DES MIEUX ÉVALUÉS
+function renderArtisans(){
+  var list=document.getElementById('artisan-list');
+  var filtered=artisans.filter(function(a){return a.status==='active';});
+  
+  // Trier par note (décroissant) puis par date du dernier avis
+  filtered.sort(function(a,b){
+    if(b.rating !== a.rating) return b.rating - a.rating;
+    var dateA = a.reviews&&a.reviews.length>0 ? new Date(a.reviews[a.reviews.length-1].date) : new Date(0);
+    var dateB = b.reviews&&b.reviews.length>0 ? new Date(b.reviews[b.reviews.length-1].date) : new Date(0);
+    return dateB - dateA;
+  });
+  
+  // Appliquer les filtres métier/wilaya
+  if(currentTrade!=='all'){
+    filtered=filtered.filter(function(a){return a.trade===currentTrade;});
+  }
+  if(currentWilaya!=='all'){
+    filtered=filtered.filter(function(a){return a.wilaya===currentWilaya;});
+  }
+  
+  // Garder seulement les 5 premiers
+  filtered=filtered.slice(0,5);
+  
+  if(filtered.length===0){list.innerHTML='<div class="empty-state"><p>Aucun artisan trouvé</p></div>';return;}
+  list.innerHTML=filtered.map(function(a){
+    var lastReview='';
+    if(a.reviews&&a.reviews.length>0){
+      var lr=a.reviews[a.reviews.length-1];
+      lastReview='<div class="last-review">"'+lr.comment.substring(0,40)+(lr.comment.length>40?'...':'')+'"</div>';
+    }
+    return '<div class="artisan-card" onclick="showDetail(\''+a.id+'\')"><div class="artisan-avatar">'+tradeEmojis[a.trade]+'</div><div class="artisan-info"><div class="artisan-name">'+a.name+'</div><div class="artisan-trade">'+tradeLabels[a.trade]+'</div><div class="artisan-location">📍 '+a.city+', '+a.wilaya+'</div><div class="stars">'+renderStars(a.rating)+'<span class="rating-count">('+a.reviews.length+')</span></div>'+lastReview+'</div></div>';
+  }).join('');
+}
+function renderStars(r){var h='';for(var i=1;i<=5;i++)h+='<span class="star '+(i<=Math.round(r)?'filled':'')+'">★</span>';return h;}
+function filterTrade(el,t){document.querySelectorAll('.trade-chip').forEach(function(c){c.classList.remove('active');});el.classList.add('active');currentTrade=t;renderArtisans();}
+function filterWilaya(){currentWilaya=document.getElementById('wilaya-select').value;renderArtisans();}
+function loadFromFB(){if(!db)return;db.collection('artisans').where('status','==','active').onSnapshot(function(snap){snap.docChanges().forEach(function(c){var d={id:c.doc.id};var dd=c.doc.data();for(var k in dd)d[k]=dd[k];if(!d.reviews)d.reviews=[];if(!d.rating)d.rating=0;if(!d.notifications)d.notifications=[];if(!d.views)d.views=0;if(!d.loginCount)d.loginCount=0;if(c.type==='added'){if(!artisans.find(function(a){return a.id===d.id;}))artisans.push(d);}if(c.type==='modified'){var i=artisans.findIndex(function(a){return a.id===d.id;});if(i!==-1)artisans[i]=d;else artisans.push(d);}if(c.type==='removed'){var removed=artisans.find(function(a){return a.id===d.id;});if(removed)cleanLocalStorageByPhone(removed.phone);artisans=artisans.filter(function(a){return a.id!==d.id;});}});renderArtisans();});}
+
+function showDetail(id){
+  currentArtisan=artisans.find(function(a){return a.id===id;});
+  if(!currentArtisan)return;
+  selectedRating=0;
+  if(!currentArtisan.views)currentArtisan.views=0;
+  currentArtisan.views++;
+  if(db){db.collection('artisans').doc(id).update({views:currentArtisan.views}).catch(function(e){});}
+  try{var active=JSON.parse(localStorage.getItem('artisan_active')||'[]');var idx=active.findIndex(function(a){return a.id===id;});if(idx!==-1)active[idx].views=currentArtisan.views;localStorage.setItem('artisan_active',JSON.stringify(active));}catch(e){}
+  pendingCall={phone:currentArtisan.phone,name:currentArtisan.name,goDetail:true};
+  document.getElementById('client-charte-check').checked=false;
+  document.getElementById('client-charte-modal').classList.add('open');
+}
+function renderDetail(){var a=currentArtisan;if(!a)return;document.getElementById('detail-avatar').innerHTML=tradeEmojis[a.trade];document.getElementById('detail-name').innerHTML=a.name;document.getElementById('detail-trade').innerHTML=tradeLabels[a.trade];var rev=a.reviews.length===0?'<p style="text-align:center;">Aucun avis</p>':a.reviews.map(function(r){return '<div style="padding:6px 0;border-bottom:1px solid var(--bg);"><div>'+[1,2,3,4,5].map(function(i){return '<span style="color:'+(i<=r.stars?'var(--accent)':'#ddd')+'">★</span>';}).join('')+'</div><div style="font-size:12px;">'+r.comment+'</div></div>';}).join('');document.getElementById('detail-body').innerHTML='<div class="info-card"><div class="info-card-title">Informations</div><div class="info-row"><span>📍 '+a.city+', '+a.wilaya+'</span></div><div class="info-row"><span>🏅 '+(a.exp>=10?'+'+a.exp:a.exp)+' ans</span></div><div class="info-row"><span>⭐ '+a.rating.toFixed(1)+'/5</span></div></div><button class="big-call-btn" onclick="callArtisan()">📞 Appeler — '+a.phone+'</button><div class="info-card"><div class="info-card-title">Évaluer</div><div style="display:flex;justify-content:center;gap:4px;margin:6px 0;" id="star-btns">'+[1,2,3,4,5].map(function(i){return '<button class="star-btn" id="sb-'+i+'" onclick="selectStar('+i+')">★</button>';}).join('')+'</div><button class="submit-rating-btn" onclick="submitRating()">Envoyer ✓</button></div><div class="info-card"><div class="info-card-title">Avis</div>'+rev+'</div>';showScreen('screen-detail');}
+function selectStar(n){selectedRating=n;for(var i=1;i<=5;i++){var b=document.getElementById('sb-'+i);if(b)b.classList.toggle('selected',i<=n);}}
+function submitRating(){if(!selectedRating){showToast('⚠️ Choisissez une note');return;}var c=prompt('Commentaire :')||'';var review={stars:selectedRating,comment:c||'Sans commentaire',author:'Client',date:new Date().toISOString()};currentArtisan.reviews.unshift(review);var avg=currentArtisan.reviews.reduce(function(s,r){return s+r.stars;},0)/currentArtisan.reviews.length;currentArtisan.rating=Math.round(avg*10)/10;if(db){db.collection('artisans').doc(currentArtisan.id).update({reviews:currentArtisan.reviews,rating:currentArtisan.rating,reviewCount:currentArtisan.reviews.length}).then(function(){}).catch(function(e){});}showToast('✅ Avis envoyé');renderDetail();}
+function callArtisan(){showToast('📞 Appel en cours...');}
+function confirmClientCharte(){if(!document.getElementById('client-charte-check').checked){showToast('⚠️ Acceptez la charte');return;}document.getElementById('client-charte-modal').classList.remove('open');if(pendingCall.goDetail){pendingCall.goDetail=false;renderDetail();}}
+function closeClientCharte(){document.getElementById('client-charte-modal').classList.remove('open');}
+function handlePaymentImage(event){var file=event.target.files[0];if(!file)return;var reader=new FileReader();reader.onload=function(e){paymentImageData=e.target.result;var p=document.getElementById('payment-preview');if(p){p.src=paymentImageData;p.style.display='block';}var b=document.getElementById('upload-badge');if(b)b.style.display='block';showToast('✅ Reçu téléchargé');};reader.readAsDataURL(file);}
+function stepNext(s){
+  if(s===1){var phone=document.getElementById('reg-phone').value.trim();if(!document.getElementById('reg-name').value.trim()||!phone||!document.getElementById('reg-trade').value||!document.getElementById('reg-wilaya').value||!document.getElementById('reg-city').value.trim()){showPopup('⚠️','Attention','Veuillez remplir tous les champs obligatoires','warn');return;}var phoneClean=phone.replace(/\s/g,'');var exists=artisans.find(function(a){return a.phone.replace(/\s/g,'')===phoneClean&&(a.status==='active'||a.status==='pending');});if(exists){if(exists.status==='active'){showPopup('❌','Numéro existant','Ce numéro est déjà enregistré avec un compte actif.','error',clearStep1);}else{showPopup('⏳','Demande en attente','Ce numéro a déjà une demande en cours de traitement.','warn',clearStep1);}return;}var pendingExists=pendingArtisans.find(function(a){return a.phone.replace(/\s/g,'')===phoneClean;});if(pendingExists){showPopup('⏳','Demande en attente','Ce numéro a déjà une demande en cours de traitement.','warn',clearStep1);return;}if(firebaseMode&&db){db.collection('artisans').where('phone','==',phone).get().then(function(snap){if(!snap.empty){var found=false;snap.forEach(function(doc){var fbData=doc.data();if(fbData.status==='active'||fbData.status==='pending'){found=true;if(fbData.status==='active'){showPopup('❌','Numéro existant','Ce numéro est déjà enregistré avec un compte actif.','error',clearStep1);}else{showPopup('⏳','Demande en attente','Ce numéro a déjà une demande en cours de traitement.','warn',clearStep1);}}});if(!found){goToStep2();}}else{goToStep2();}}).catch(function(e){goToStep2();});return;}else{goToStep2();return;}}
+  if(s===2&&!document.getElementById('charte-check').checked){showPopup('📜','Charte de responsabilité','Vous devez accepter la charte pour continuer','warn');return;}
+  document.getElementById('step-'+s).classList.remove('active');document.getElementById('step-'+(s+1)).classList.add('active');document.getElementById('dot-'+s).classList.remove('active');document.getElementById('dot-'+s).classList.add('done');document.getElementById('dot-'+(s+1)).classList.add('active');currentStep=s+1;
+}
+function stepPrev(s){document.getElementById('step-'+s).classList.remove('active');document.getElementById('step-'+(s-1)).classList.add('active');document.getElementById('dot-'+s).classList.remove('active');document.getElementById('dot-'+(s-1)).classList.remove('done');document.getElementById('dot-'+(s-1)).classList.add('active');currentStep=s-1;}
+function submitRegistration(){if(!paymentImageData){showPopup('📎','Reçu obligatoire','Veuillez télécharger la photo du reçu','warn');return;}if(!document.getElementById('payment-check').checked){showPopup('✅','Confirmation requise','Veuillez confirmer l\'exactitude du reçu','warn');return;}var phone=document.getElementById('reg-phone').value.trim();var phoneClean=phone.replace(/\s/g,'');if(artisans.find(function(a){return a.phone.replace(/\s/g,'')===phoneClean&&(a.status==='active'||a.status==='pending');})){showPopup('❌','Numéro existant','Ce numéro est déjà enregistré','error');return;}if(pendingArtisans.find(function(a){return a.phone.replace(/\s/g,'')===phoneClean;})){showPopup('⏳','Demande en attente','Ce numéro a déjà une demande en cours','warn');return;}var name=document.getElementById('reg-name').value.trim();var trade=document.getElementById('reg-trade').value;var wilaya=document.getElementById('reg-wilaya').value;var city=document.getElementById('reg-city').value.trim();var exp=parseInt(document.getElementById('reg-exp').value);var desc=document.getElementById('reg-desc').value.trim();var ref='ART-'+Date.now().toString().slice(-6);var pass=document.getElementById('reg-pass').value.trim();var na={name:name,phone:phone,trade:trade,wilaya:wilaya,city:city,exp:exp,desc:desc,rating:0,reviews:[],status:'pending',expiry:null,paymentProof:paymentImageData,ref:ref,password:pass,views:0,loginCount:0,notifications:[{id:Date.now(),text:'📋 Votre demande a bien été reçue !',time:'Système',icon:'📋',unread:true}]};if(firebaseMode&&db){db.collection('artisans').where('phone','==',phone).get().then(function(snap){var found=false;if(!snap.empty){snap.forEach(function(doc){var d=doc.data();if(d.status==='active'||d.status==='pending'){found=true;}});}if(found){showPopup('❌','Numéro existant','Ce numéro est déjà enregistré','error');return;}db.collection('artisans').add(na).then(function(dr){na.id=dr.id;}).catch(function(e){});finaliserInscription(na,name,ref);}).catch(function(e){finaliserInscription(na,name,ref);});}else{finaliserInscription(na,name,ref);}}
+function finaliserInscription(na,name,ref){pendingArtisans.push(na);try{var ex=JSON.parse(localStorage.getItem('artisan_pending')||'[]');ex.push(na);localStorage.setItem('artisan_pending',JSON.stringify(ex));}catch(e){}document.getElementById('success-name').textContent=name;document.getElementById('success-ref').textContent=ref;showScreen('screen-success');resetForm();}
+function resetForm(){currentStep=1;paymentImageData=null;document.getElementById('step-2').classList.remove('active');document.getElementById('step-3').classList.remove('active');document.getElementById('step-1').classList.add('active');document.getElementById('dot-1').className='step-dot active';document.getElementById('dot-2').className='step-dot';document.getElementById('dot-3').className='step-dot';['reg-name','reg-phone','reg-pass','reg-trade','reg-wilaya','reg-city','reg-desc'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('charte-check').checked=false;document.getElementById('payment-check').checked=false;var p=document.getElementById('payment-preview');if(p)p.style.display='none';var b=document.getElementById('upload-badge');if(b)b.style.display='none';document.getElementById('payment-img-input').value='';}
+function artisanLogin(){var ph=document.getElementById('al-phone').value.trim().replace(/\s/g,'');var pa=document.getElementById('al-pass').value.trim();document.getElementById('al-error').style.display='none';var f=artisans.find(function(a){return a.phone.replace(/\s/g,'')===ph&&a.password===pa;});if(!f)f=pendingArtisans.find(function(a){return a.phone.replace(/\s/g,'')===ph&&a.password===pa;});if(!f){document.getElementById('al-error').style.display='block';return;}loggedArtisan=f;if(!loggedArtisan.loginCount)loggedArtisan.loginCount=0;loggedArtisan.loginCount++;loggedArtisan.lastLogin=new Date().toISOString();if(db){db.collection('artisans').doc(loggedArtisan.id).update({loginCount:loggedArtisan.loginCount,lastLogin:loggedArtisan.lastLogin}).catch(function(e){});}checkArtisanNotifications(loggedArtisan);renderArtisanSpace();showScreen('screen-artisan-space');}
+function artisanLogout(){loggedArtisan=null;document.getElementById('al-phone').value='';document.getElementById('al-pass').value='';goHome();}
+function renderArtisanSpace(){var a=loggedArtisan;checkArtisanNotifications(a);document.getElementById('as-name').textContent=a.name;document.getElementById('as-trade').textContent=tradeLabels[a.trade]||a.trade;var notifs=a.notifications||[];var unread=notifs.filter(function(n){return n.unread;}).length;var badge=document.getElementById('nav-notif-badge');if(badge){badge.style.display=unread>0?'inline':'none';badge.textContent=unread;}var s=a.status==='active'?{cls:'active',icon:'✅',title:'Compte actif',sub:'Abonnement valide jusqu\'au '+(a.expiry||'—')}:a.status==='expired'?{cls:'expired',icon:'❌',title:'Abonnement expiré',sub:'Renouvelez votre abonnement 1000 DA'}:{cls:'pending',icon:'⏳',title:'Demande en cours',sub:'Réponse sous 48 heures'};var h='<div class="as-status-card '+s.cls+'"><div class="as-status-icon">'+s.icon+'</div><div><div class="as-status-title">'+s.title+'</div><div class="as-status-sub">'+s.sub+'</div></div></div>';if(a.status==='expired'){h+='<button class="next-btn" onclick="showToast(\'💳 Envoyez 1000 DA via BaridiMob\')" style="background:var(--accent);">💳 Renouveler — 1000 DA</button>';}h+='<div style="font-size:13px;font-weight:700;color:var(--text-muted);">🔔 Notifications ('+unread+' non lues)</div>';if(notifs.length===0){h+='<div class="empty-state"><p>Aucune notification</p></div>';}else{h+=notifs.map(function(n){var cls='notif-item-artisan';if(n.type==='admin-msg')cls+=' admin-msg';if(n.type&&n.type.indexOf('expiry')===0)cls+=' expiry-warn';if(n.unread)cls+=' unread';return '<div class="'+cls+'" onclick="markAsRead('+n.id+')"><div class="ni-icon">'+n.icon+'</div><div style="flex:1;"><div class="ni-text">'+n.text+'</div><div class="ni-time">'+n.time+'</div></div>'+(n.unread?'<div class="notif-unread-dot"></div>':'')+'</div>';}).join('');}document.getElementById('as-notifs-list').innerHTML=h;
+document.getElementById('as-profile-content').innerHTML='<div class="as-info-row"><span>Nom</span><span>'+a.name+'</span></div><div class="as-info-row"><span>Téléphone</span><span dir="ltr">'+a.phone+'</span></div><div class="as-info-row"><span>Métier</span><span>'+tradeLabels[a.trade]+'</span></div><div class="as-info-row"><span>Wilaya</span><span>'+a.city+', '+a.wilaya+'</span></div><div class="as-info-row"><span>Expérience</span><span>'+a.exp+' ans</span></div><div class="as-info-row"><span>Note</span><span>⭐ '+a.rating+'/5 ('+a.reviews.length+' avis)</span></div><div class="as-info-row"><span>Statut</span><span>'+(a.status==='active'?'✅ Actif':a.status==='pending'?'⏳ En attente':'❌ Expiré')+'</span></div>';
+var reviews=a.reviews||[];var revHtml='';if(reviews.length===0){revHtml='<div class="empty-state"><p>Aucun avis pour le moment</p></div>';}else{revHtml=reviews.map(function(r){return '<div class="review-item-artisan"><div class="review-stars-sm">'+[1,2,3,4,5].map(function(i){return '<span style="color:'+(i<=r.stars?'var(--accent)':'#ddd')+';font-size:14px;">★</span>';}).join('')+'</div><div class="review-comment-sm">'+r.comment+'</div><div class="review-author-sm">— '+r.author+'</div></div>';}).join('');}document.getElementById('as-reviews-list').innerHTML=revHtml;}
+function markAsRead(id){if(!loggedArtisan||!loggedArtisan.notifications)return;var n=loggedArtisan.notifications.find(function(x){return x.id===id;});if(n){n.unread=false;renderArtisanSpace();}}
+function switchAsTab(tab,el){document.querySelectorAll('.as-tab').forEach(function(t){t.classList.remove('active');});el.classList.add('active');document.getElementById('as-tab-notifs').style.display=tab==='notifs'?'block':'none';document.getElementById('as-tab-profile').style.display=tab==='profile'?'block':'none';}
+function changePassword(){var np=document.getElementById('as-new-pass').value.trim();var cp=document.getElementById('as-confirm-pass').value.trim();if(!np||np.length<4){showToast('⚠️ 4 caractères minimum');return;}if(np!==cp){showToast('⚠️ Mots de passe différents');return;}if(loggedArtisan)loggedArtisan.password=np;document.getElementById('as-new-pass').value='';document.getElementById('as-confirm-pass').value='';showToast('✅ Mot de passe modifié');}
+function showScreen(id){document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});document.getElementById(id).classList.add('active');}
+function goHome(){showScreen('screen-home');renderArtisans();var badge=document.getElementById('nav-notif-badge');if(badge&&!loggedArtisan){badge.style.display='none';}}
+function showToast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2500);}
+</script>
+</body>
+</html>
